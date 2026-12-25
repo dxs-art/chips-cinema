@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>胡闹电影院 · 乐视洋芋片</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- 隐藏的银幕视频源：Never Gonna Give You Up 名场面 -->
+  <video id="rick-video" src="media/rick.mp4" muted playsinline loop preload="auto" crossorigin="anonymous"></video>
+
+  <!-- 狂热时间全屏暖红边光 -->
+  <div id="fever-overlay"></div>
+
+  <!-- 顶部栏（第一阶段 / 过渡 / 结算） -->
+  <header id="top-bar">
+    <button id="btn-menu" class="pill-btn">‹ 游戏馆</button>
+    <div id="bag-count" class="bag-count">0 包</div>
+    <button id="btn-sound" class="pill-btn">声音 开</button>
+  </header>
+
+  <!-- 观众喊话浮窗 -->
+  <div id="shout-bubble" class="shout-bubble"></div>
+
+  <!-- 第一阶段底部音量面板 -->
+  <section id="stealth-hud" class="stealth-hud">
+    <div class="meter-row">
+      <span class="meter-label">电影音量</span>
+      <div class="meter-track"><div id="bar-movie" class="meter-fill"></div></div>
+    </div>
+    <div class="meter-row">
+      <span class="meter-label">撕袋音量</span>
+      <div class="meter-track"><div id="bar-bag" class="meter-fill"></div></div>
+    </div>
+    <div class="meter-row">
+      <span class="meter-label">观众怒气</span>
+      <div class="meter-track"><div id="bar-anger" class="meter-fill"></div></div>
+    </div>
+    <div class="meter-row">
+      <span class="meter-label">袋口进度</span>
+      <div class="meter-track"><div id="bar-tear" class="meter-fill tear-fill"></div></div>
+    </div>
+    <div id="stealth-hint" class="stealth-hint">按住画面左右拖动撕袋（或按住空格键）</div>
+  </section>
+
+  <!-- 过渡弹窗：整厅的人都来了！ -->
+  <section id="alert-modal" class="alert-modal hidden">
+    <h2 class="alert-title">整厅的人都来了！</h2>
+    <p class="alert-desc">音符碰到白线就按「甩飞」，金色音符双倍分，连中四个就能重击！火力条集满进入狂热！累计 15 次 MISS 就结束。</p>
+    <div class="alert-actions">
+      <button id="btn-start-fight" class="gold-btn">起身甩洋芋片</button>
+      <button id="btn-alert-result" class="dark-btn">结算</button>
+    </div>
+  </section>
+
+  <!-- 第二阶段：音游无双战斗 HUD -->
+  <div id="fight-hud" class="fight-hud hidden">
+    <!-- 左上角状态 -->
+    <div class="fight-tl">
+      <div id="wave-timer" class="wave-timer">第 1 波  3:33</div>
+      <div id="knocked-count" class="knocked-count">已甩飞 0 人</div>
+      <div id="hearts-box" class="hearts-box"></div>
+      <div class="fever-track"><div id="fever-bar" class="fever-fill"></div></div>
+    </div>
+
+    <!-- 右上角按钮 -->
+    <div class="fight-tr">
+      <button id="btn-settle" class="pill-btn small">结算 ›</button>
+      <button id="btn-pov" class="pill-btn small">第一人称</button>
+    </div>
+
+    <!-- 左侧大号连拍 -->
+    <div id="combo-box" class="combo-box hidden">
+      <div id="combo-num" class="combo-num">0</div>
+      <div class="combo-label">连拍</div>
+    </div>
+
+    <!-- 顶部横幅（第N波 / 10连拍 / 狂热时间） -->
+    <div id="banner-el" class="banner"></div>
+
+    <!-- 招式大字（正手横甩 / 反手回抽 / 上勾甩 / 重拍爆击） -->
+    <div id="attack-callout" class="attack-callout"></div>
+
+    <!-- 世界坐标飘字层（撞飞 ×N / +得分） -->
+    <div id="popup-layer" class="popup-layer"></div>
+
+    <!-- 下方音游节奏轨 -->
+    <div class="rhythm-wrap">
+      <div class="rhythm-meta">
+        <span id="section-label" class="section-label">前奏</span>
+        <div class="judge-center">
+          <div id="judge-main" class="judge-main"></div>
+          <div id="judge-sub" class="judge-sub"></div>
+          <div id="miss-counter" class="miss-counter">MISS 0 / 15</div>
+        </div>
+        <span id="score-text" class="score-text">0</span>
+      </div>
+      <div id="note-track" class="note-track">
+        <div class="hit-line"></div>
+        <div id="judge-diamond" class="judge-diamond"></div>
+      </div>
+    </div>
+
+    <!-- 底部操作区：左摇杆 + 中提示 + 右甩飞按钮 -->
+    <div class="controls-bar">
+      <div id="joystick-zone" class="joystick-zone" aria-label="移动摇杆">
+        <span class="joy-dir up">^</span>
+        <span class="joy-dir down">v</span>
+        <span class="joy-dir left">‹</span>
+        <span class="joy-dir right">›</span>
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+
+      <div class="control-hint">点画面任何地方都能甩，两手轮流连打<span class="pc-hint"> · WASD移动 / 空格·J·K 甩飞</span></div>
+
+      <button id="btn-swing" class="swing-btn" aria-label="甩飞">
+        <svg class="swing-ring-svg" viewBox="0 0 100 100">
+          <circle class="swing-ring-bg" cx="50" cy="50" r="46"></circle>
+          <circle id="btn-swing-ring" class="swing-ring-fg" cx="50" cy="50" r="46"></circle>
+        </svg>
+        <span id="btn-swing-label" class="swing-label">甩飞</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 结算弹窗 -->
+  <section id="result-modal" class="center-modal hidden">
+    <h2 id="res-title" class="res-title">影院大乱斗结算</h2>
+    <div id="res-rank" class="res-rank">整厅公敌</div>
+    <div class="res-grid">
+      <div class="res-card"><span>成功偷拆</span><strong id="res-bags">0 包</strong></div>
+      <div class="res-card"><span>甩飞观众</span><strong id="res-knocked">0 人</strong></div>
+      <div class="res-card"><span>总得分</span><strong id="res-score">0</strong></div>
+      <div class="res-card"><span>最高连拍</span><strong id="res-max-combo">0 连拍</strong></div>
+    </div>
+    <div id="res-detail" class="res-detail"></div>
+    <div class="alert-actions">
+      <button id="btn-replay" class="gold-btn">从偷撕重玩</button>
+      <button id="btn-refight" class="dark-btn">直接再甩一局</button>
+    </div>
+  </section>
+
+  <!-- 游戏馆快捷菜单 -->
+  <section id="menu-modal" class="center-modal hidden">
+    <h2 class="res-title">胡闹电影院 · 乐视洋芋片</h2>
+    <p class="alert-desc">第一阶段趁电影轰鸣声猛撕洋芋片；怒气爆表后，伴随《Never Gonna Give You Up》名场面踩准节拍把整厅观众全部甩飞！</p>
+    <div class="offset-box">
+      <div class="offset-head">
+        <span>节拍延迟校准（蓝牙耳机可微调）</span>
+        <strong id="offset-val">0 ms</strong>
+      </div>
+      <input id="offset-slider" type="range" min="-150" max="150" step="5" value="0" />
+    </div>
+    <div class="menu-stack">
+      <button id="btn-menu-resume" class="gold-btn">继续游戏</button>
+      <button id="btn-menu-restart" class="dark-btn">重新开始（偷撕洋芋片）</button>
+      <button id="btn-menu-skip-fight" class="dark-btn">直接开打（起身甩洋芋片）</button>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
