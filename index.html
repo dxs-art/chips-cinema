@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>胡闹电影院 · 乐视洋芋片</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=my33e6uv" />
   </head>
 <body>
   <canvas id="gl-canvas"></canvas>
@@ -172,9 +172,9 @@
     window.addEventListener('error', function(e) {
       var m = document.getElementById('boot-msg');
       var s = document.getElementById('boot-screen');
-      if (m && s && !s.classList.contains('done')) m.textContent = '加载遇到问题：' + (e.message || '请尝试用系统浏览器打开');
+      if (m && s) { s.classList.remove('done'); m.textContent = '加载遇到问题：' + (e.message || '请尝试用系统浏览器打开'); }
     });
   </script>
-  <script defer src="app.bundle.js?v=my33947s"></script>
+  <script defer src="app.bundle.js?v=my33e6uv"></script>
 </body>
 </html>
