@@ -5,20 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>胡闹电影院 · 乐视洋芋片</title>
   <link rel="stylesheet" href="style.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "./lib/three.module.js"
-      }
-    }
-  </script>
-</head>
+  </head>
 <body>
   <canvas id="gl-canvas"></canvas>
   <canvas id="fx-canvas"></canvas>
 
-  <!-- 隐藏的银幕视频源：Never Gonna Give You Up 名场面 -->
-  <video id="rick-video" src="media/rick.mp4" muted playsinline loop preload="auto" crossorigin="anonymous"></video>
+  <!-- 启动加载遮罩（首帧 WebGL 渲染后立即淡出，杜绝纯黑屏等待） -->
+  <div id="boot-screen" class="boot-screen">
+    <div class="boot-spinner"></div>
+    <div id="boot-msg" class="boot-msg">正在进入胡闹电影院...</div>
+  </div>
+
+  <!-- 隐藏的银幕视频源：按需加载，不抢占首屏启动带宽，兼容 iOS/微信内联播放 -->
+  <video id="rick-video" muted playsinline webkit-playsinline="true" x5-playsinline="true" x5-video-player-type="h5" loop preload="none" crossorigin="anonymous"></video>
 
   <!-- 狂热时间全屏暖红边光 -->
   <div id="fever-overlay"></div>
@@ -169,6 +168,13 @@
     </div>
   </section>
 
-  <script type="module" src="js/main.js"></script>
+  <script>
+    window.addEventListener('error', function(e) {
+      var m = document.getElementById('boot-msg');
+      var s = document.getElementById('boot-screen');
+      if (m && s && !s.classList.contains('done')) m.textContent = '加载遇到问题：' + (e.message || '请尝试用系统浏览器打开');
+    });
+  </script>
+  <script defer src="app.bundle.js?v=my33947s"></script>
 </body>
 </html>
