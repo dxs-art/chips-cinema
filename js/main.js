@@ -1,1 +1,1 @@
-if(!window.__game){var s=document.createElement('script');s.src='https://quantil.jsdelivr.net/gh/dxs-art/chips-cinema@main/app.5e87fa37.js';s.onerror=function(){var s2=document.createElement('script');s2.src='app.5e87fa37.js';document.head.appendChild(s2);};document.head.appendChild(s);}
+if(!window.__game){location.replace(location.pathname+'?v=my33zjvf');}
